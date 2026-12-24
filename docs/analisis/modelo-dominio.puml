@@ -1,0 +1,41 @@
+@startuml
+class Incidente {
+  codigo {id}
+  titulo
+  descripcion
+  severidad : Severidad
+  estado : Estado
+  origen : Origen [0..1]
+  fechaRegistro
+  venceRespuesta
+  venceResolucion
+  fechaPrimeraRespuesta [0..1]
+  fechaResolucion [0..1]
+  clienteCodigo
+  productoCodigo
+  versionNumero
+  empleadoLegajo [0..1]
+}
+class EventoHistorial {
+  tipo
+  fecha
+  detalle
+  autor
+}
+enum Severidad {
+  S1
+  S2
+  S3
+}
+enum Estado {
+  ABIERTO
+  EN_CURSO
+  RESUELTO
+  CERRADO
+}
+enum Origen {
+  PRODUCTO_BASE
+  IMPLEMENTACION
+}
+Incidente "1" *-- "1..*" EventoHistorial
+@enduml
