@@ -31,6 +31,7 @@ public class Incidente {
     private Instant fechaRegistro;
     private Instant venceRespuesta;
     private Instant venceResolucion;
+    private Instant fechaPrimeraRespuesta;
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "incidente_codigo", nullable = false, updatable = false)
@@ -53,6 +54,11 @@ public class Incidente {
         incidente.venceResolucion = vencimientos.resolucion();
         incidente.historial.add(new EventoHistorial("REGISTRO", null, autor, ahora));
         return incidente;
+    }
+
+    /** El de primera respuesta mientras no se haya respondido; después, el de resolución. */
+    Instant proximoVencimiento() {
+        return fechaPrimeraRespuesta == null ? venceRespuesta : venceResolucion;
     }
 
     public Long getCodigo() { return codigo; }
