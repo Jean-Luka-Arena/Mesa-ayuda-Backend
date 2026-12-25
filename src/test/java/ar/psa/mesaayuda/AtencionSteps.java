@@ -1,5 +1,6 @@
 package ar.psa.mesaayuda;
 
+import static ar.psa.mesaayuda.CucumberSpringConfig.LUNES_10;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -12,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.java.es.Cuando;
 import io.cucumber.java.es.Dado;
 import io.cucumber.java.es.Entonces;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,9 @@ public class AtencionSteps {
 
     @Autowired
     private ObjectMapper json;
+
+    @Autowired
+    private RelojDePrueba reloj;
 
     private long codigo;
     private MvcResult resultado;
@@ -96,14 +101,115 @@ public class AtencionSteps {
         }
     }
 
+    @Dado("un incidente {string} registrado hace {int} minutos")
+    public void registradoHaceMinutos(String severidad, int minutos) throws Exception {
+        registrarHace(severidad, Duration.ofMinutes(minutos));
+    }
+
+    @Dado("un incidente {string} registrado hace {int} horas")
+    public void registradoHaceHoras(String severidad, int horas) throws Exception {
+        registrarHace(severidad, Duration.ofHours(horas));
+    }
+
+    @Dado("un incidente con primera respuesta")
+    public void conPrimeraRespuesta() throws Exception {
+        registrar();
+        responder();
+        assertEquals(200, resultado.getResponse().getStatus());
+    }
+
+    @Dado("un incidente en estado {string}")
+    public void enEstado(String estado) throws Exception {
+        registrar();
+        asignar("1001");
+        cambiarA("EN_CURSO");
+        if (!estado.equals("EN_CURSO")) {
+            cambiarA("RESUELTO");
+        }
+        if (estado.equals("CERRADO")) {
+            cambiarA("CERRADO");
+        }
+    }
+
+    @Cuando("registro la primera respuesta")
+    public void registroLaPrimeraRespuesta() throws Exception {
+        responder();
+    }
+
+    @Cuando("registro otra primera respuesta")
+    public void registroOtraPrimeraRespuesta() throws Exception {
+        responder();
+    }
+
+    @Cuando("lo paso a {string}")
+    public void loPasoA(String estado) throws Exception {
+        cambiarA(estado);
+    }
+
+    @Entonces("el plazo de respuesta está cumplido")
+    public void respuestaCumplida() throws Exception {
+        verificarSlaRespuesta("CUMPLIDO");
+    }
+
+    @Entonces("el plazo de respuesta está incumplido")
+    public void respuestaIncumplida() throws Exception {
+        verificarSlaRespuesta("INCUMPLIDO");
+    }
+
+    @Entonces("queda registrada la fecha de resolución")
+    public void quedaLaFechaDeResolucion() throws Exception {
+        assertTrue(cuerpo(resultado).hasNonNull("fechaResolucion"));
+    }
+
+    @Entonces("se borra la fecha de resolución")
+    public void seBorraLaFechaDeResolucion() throws Exception {
+        assertTrue(cuerpo(resultado).has("fechaResolucion"));
+        assertTrue(cuerpo(resultado).get("fechaResolucion").isNull());
+    }
+
+    @Entonces("el historial conserva la resolución anterior")
+    public void conservaLaResolucion() throws Exception {
+        consultoSuHistorial();
+        boolean conserva = false;
+        for (JsonNode evento : historial) {
+            conserva = conserva || evento.path("detalle").asText().endsWith("-> RESUELTO");
+        }
+        assertTrue(conserva);
+    }
+
+    private void responder() throws Exception {
+        resultado = enviar(post("/api/incidentes/{codigo}/primera-respuesta", codigo),
+                Map.of("detalle", "Estamos revisando el caso."));
+    }
+
+    private void cambiarA(String estado) throws Exception {
+        intentoPasarlo(estado);
+        assertEquals(200, resultado.getResponse().getStatus());
+    }
+
+    private void verificarSlaRespuesta(String esperado) throws Exception {
+        assertEquals(200, resultado.getResponse().getStatus());
+        assertEquals(esperado, cuerpo(resultado).get("slaRespuesta").asText());
+    }
+
+    private void registrarHace(String severidad, Duration antiguedad) throws Exception {
+        reloj.fijar(LUNES_10.toInstant().minus(antiguedad));
+        registrar(severidad);
+        reloj.fijar(LUNES_10.toInstant());
+    }
+
     private void registrar() throws Exception {
+        registrar("S2");
+    }
+
+    private void registrar(String severidad) throws Exception {
         Map<String, Object> pedido = Map.of(
                 "clienteCodigo", 1,
                 "productoCodigo", "1",
                 "versionNumero", "2.0",
                 "titulo", "No se exportan reportes",
                 "descripcion", "La exportación devuelve un error.",
-                "severidad", "S2");
+                "severidad", severidad);
         MvcResult alta = enviar(post("/api/incidentes"), pedido);
         assertEquals(201, alta.getResponse().getStatus());
         codigo = cuerpo(alta).get("codigo").asLong();

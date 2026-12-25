@@ -13,6 +13,8 @@ import org.junit.platform.suite.api.Suite;
 @SelectClasspathResource("features/HU-02.feature")
 @SelectClasspathResource("features/HU-03.feature")
 @SelectClasspathResource("features/HU-04.feature")
+@SelectClasspathResource("features/HU-05.feature")
+@SelectClasspathResource("features/HU-06.feature")
 @ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "ar.psa.mesaayuda")
 public class CucumberTest {
 }
