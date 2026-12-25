@@ -43,7 +43,7 @@ El definido en la [visión](../vision/vision-modulo.md).
 | S2 (media) | 4 horas | 7 días |
 | S3 (baja) | 1 día hábil | 30 días |
 
-- **RN-04.** Orden de la cola: severidad y, a igual severidad, el vencimiento pendiente más próximo.
+- **RN-04.** Orden de la cola: severidad y, a igual severidad, el vencimiento pendiente más próximo. Sin filtro de estado, solo incluye incidentes ABIERTO y EN_CURSO.
 - **RN-05.** Estados: ABIERTO → EN_CURSO → RESUELTO → CERRADO. Un RESUELTO puede volver a EN_CURSO; un CERRADO no cambia.
 - **RN-06.** Para pasar a EN_CURSO se necesita un responsable.
 - **RN-07.** La primera respuesta se registra una sola vez.

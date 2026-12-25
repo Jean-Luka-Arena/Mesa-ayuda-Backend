@@ -28,11 +28,13 @@ public class IncidenteService {
         return repositorio.save(Incidente.registrar(datos, ahora, vencimientos, autor));
     }
 
-    /** Cola priorizada según la RN-04. Un filtro nulo no restringe. */
+    /** Cola priorizada según la RN-04. Sin filtro de estado, solo los pendientes. */
     @Transactional(readOnly = true)
     public List<Incidente> listar(Estado estado, Severidad severidad) {
         return repositorio.findAll().stream()
-                .filter(i -> estado == null || i.getEstado() == estado)
+                .filter(i -> estado == null
+                        ? i.getEstado() == Estado.ABIERTO || i.getEstado() == Estado.EN_CURSO
+                        : i.getEstado() == estado)
                 .filter(i -> severidad == null || i.getSeveridad() == severidad)
                 .sorted(Comparator.comparing(Incidente::getSeveridad)
                         .thenComparing(Incidente::proximoVencimiento))
@@ -60,6 +62,13 @@ public class IncidenteService {
     public Incidente cambiarEstado(Long codigo, Estado estado, String autor) {
         Incidente incidente = obtener(codigo);
         incidente.cambiarEstado(estado, autor, ahora());
+        return incidente;
+    }
+
+    @Transactional
+    public Incidente responder(Long codigo, String detalle, String autor) {
+        Incidente incidente = obtener(codigo);
+        incidente.responder(detalle, autor, ahora());
         return incidente;
     }
 

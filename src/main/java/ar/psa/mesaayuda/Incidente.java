@@ -34,6 +34,7 @@ public class Incidente {
     private Instant venceResolucion;
     private Instant fechaPrimeraRespuesta;
     private String empleadoLegajo;
+    private Instant fechaResolucion;
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "incidente_codigo", nullable = false, updatable = false)
@@ -67,17 +68,40 @@ public class Incidente {
         historial.add(new EventoHistorial("ASIGNACION", "Responsable: " + legajo, autor, ahora));
     }
 
-    /** Por ahora solo ABIERTO a EN_CURSO; el resto de las transiciones llega con la HU-06. */
+    /** Transiciones de la RN-05 y la RN-06. */
     void cambiarEstado(Estado nuevo, String autor, Instant ahora) {
-        if (estado != Estado.ABIERTO || nuevo != Estado.EN_CURSO) {
-            throw new OperacionNoPermitida("Transición no permitida");
+        boolean permitida = switch (estado) {
+            case ABIERTO -> nuevo == Estado.EN_CURSO;
+            case EN_CURSO -> nuevo == Estado.RESUELTO;
+            case RESUELTO -> nuevo == Estado.EN_CURSO || nuevo == Estado.CERRADO;
+            case CERRADO -> false;
+        };
+        if (!permitida) {
+            throw new OperacionNoPermitida("No se puede pasar de " + estado + " a " + nuevo);
         }
-        if (empleadoLegajo == null) {
+        if (nuevo == Estado.EN_CURSO && empleadoLegajo == null) {
             throw new OperacionNoPermitida("Falta asignar un responsable");
         }
         String detalle = estado + " -> " + nuevo;
+        if (nuevo == Estado.RESUELTO) {
+            fechaResolucion = ahora;
+        } else if (nuevo == Estado.EN_CURSO) {
+            fechaResolucion = null;
+        }
         estado = nuevo;
         historial.add(new EventoHistorial("CAMBIO_ESTADO", detalle, autor, ahora));
+    }
+
+    /** RN-07: se registra una sola vez. */
+    void responder(String detalle, String autor, Instant ahora) {
+        if (estado == Estado.CERRADO) {
+            throw new OperacionNoPermitida("Un incidente cerrado no cambia");
+        }
+        if (fechaPrimeraRespuesta != null) {
+            throw new OperacionNoPermitida("La primera respuesta ya fue registrada");
+        }
+        fechaPrimeraRespuesta = ahora;
+        historial.add(new EventoHistorial("PRIMERA_RESPUESTA", detalle, autor, ahora));
     }
 
     List<EventoHistorial> historial() {
@@ -91,6 +115,8 @@ public class Incidente {
 
     public Long getCodigo() { return codigo; }
     public String getEmpleadoLegajo() { return empleadoLegajo; }
+    public Instant getFechaPrimeraRespuesta() { return fechaPrimeraRespuesta; }
+    public Instant getFechaResolucion() { return fechaResolucion; }
     public String getTitulo() { return titulo; }
     public String getDescripcion() { return descripcion; }
     public Severidad getSeveridad() { return severidad; }

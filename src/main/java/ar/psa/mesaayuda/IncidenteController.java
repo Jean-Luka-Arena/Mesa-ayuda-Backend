@@ -1,6 +1,7 @@
 package ar.psa.mesaayuda;
 
 import jakarta.validation.Valid;
+import java.time.Clock;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,26 +19,29 @@ public class IncidenteController {
 
     private final IncidenteService servicio;
 
-    public IncidenteController(IncidenteService servicio) {
+    private final Clock reloj;
+
+    public IncidenteController(IncidenteService servicio, Clock reloj) {
         this.servicio = servicio;
+        this.reloj = reloj;
     }
 
     @GetMapping("/api/incidentes")
-    public List<Incidente> listar(@RequestParam(required = false) Estado estado,
+    public List<IncidenteRespuesta> listar(@RequestParam(required = false) Estado estado,
             @RequestParam(required = false) Severidad severidad) {
-        return servicio.listar(estado, severidad);
+        return servicio.listar(estado, severidad).stream().map(this::respuesta).toList();
     }
 
     @PostMapping("/api/incidentes")
     @ResponseStatus(HttpStatus.CREATED)
-    public Incidente registrar(@Valid @RequestBody NuevoIncidente datos,
+    public IncidenteRespuesta registrar(@Valid @RequestBody NuevoIncidente datos,
             @RequestHeader("X-Usuario-Codigo") String autor) {
-        return servicio.registrar(datos, autor);
+        return respuesta(servicio.registrar(datos, autor));
     }
 
     @GetMapping("/api/incidentes/{codigo}")
-    public Incidente obtener(@PathVariable Long codigo) {
-        return servicio.obtener(codigo);
+    public IncidenteRespuesta obtener(@PathVariable Long codigo) {
+        return respuesta(servicio.obtener(codigo));
     }
 
     @GetMapping("/api/incidentes/{codigo}/historial")
@@ -46,14 +50,24 @@ public class IncidenteController {
     }
 
     @PutMapping("/api/incidentes/{codigo}/responsable")
-    public Incidente asignar(@PathVariable Long codigo, @Valid @RequestBody Asignacion pedido,
+    public IncidenteRespuesta asignar(@PathVariable Long codigo, @Valid @RequestBody Asignacion pedido,
             @RequestHeader("X-Usuario-Codigo") String autor) {
-        return servicio.asignar(codigo, pedido.empleadoLegajo(), autor);
+        return respuesta(servicio.asignar(codigo, pedido.empleadoLegajo(), autor));
     }
 
     @PutMapping("/api/incidentes/{codigo}/estado")
-    public Incidente cambiarEstado(@PathVariable Long codigo, @Valid @RequestBody CambioEstado pedido,
+    public IncidenteRespuesta cambiarEstado(@PathVariable Long codigo, @Valid @RequestBody CambioEstado pedido,
             @RequestHeader("X-Usuario-Codigo") String autor) {
-        return servicio.cambiarEstado(codigo, pedido.estado(), autor);
+        return respuesta(servicio.cambiarEstado(codigo, pedido.estado(), autor));
+    }
+
+    @PostMapping("/api/incidentes/{codigo}/primera-respuesta")
+    public IncidenteRespuesta responder(@PathVariable Long codigo, @Valid @RequestBody PrimeraRespuesta pedido,
+            @RequestHeader("X-Usuario-Codigo") String autor) {
+        return respuesta(servicio.responder(codigo, pedido.detalle(), autor));
+    }
+
+    private IncidenteRespuesta respuesta(Incidente incidente) {
+        return IncidenteRespuesta.de(incidente, reloj.instant());
     }
 }
