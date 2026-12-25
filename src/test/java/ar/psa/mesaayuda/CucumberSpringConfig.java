@@ -1,7 +1,6 @@
 package ar.psa.mesaayuda;
 
 import io.cucumber.spring.CucumberContextConfiguration;
-import java.time.Clock;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -24,8 +23,8 @@ public class CucumberSpringConfig {
     static class RelojFijo {
         @Bean
         @Primary
-        Clock relojDePrueba() {
-            return Clock.fixed(LUNES_10.toInstant(), ZONA);
+        RelojDePrueba relojDePrueba() {
+            return new RelojDePrueba(LUNES_10.toInstant(), ZONA);
         }
     }
 }
