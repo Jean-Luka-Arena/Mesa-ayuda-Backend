@@ -23,7 +23,7 @@ public class IncidenteService {
 
     @Transactional
     public Incidente registrar(NuevoIncidente datos, String autor) {
-        Instant ahora = reloj.instant().truncatedTo(ChronoUnit.MICROS);
+        Instant ahora = ahora();
         Vencimientos vencimientos = calculadora.calcular(datos.severidad(), ahora);
         return repositorio.save(Incidente.registrar(datos, ahora, vencimientos, autor));
     }
@@ -37,5 +37,33 @@ public class IncidenteService {
                 .sorted(Comparator.comparing(Incidente::getSeveridad)
                         .thenComparing(Incidente::proximoVencimiento))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Incidente obtener(Long codigo) {
+        return repositorio.findById(codigo).orElseThrow(() -> new IncidenteNoEncontrado(codigo));
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventoHistorial> historial(Long codigo) {
+        return obtener(codigo).historial();
+    }
+
+    @Transactional
+    public Incidente asignar(Long codigo, String legajo, String autor) {
+        Incidente incidente = obtener(codigo);
+        incidente.asignar(legajo, autor, ahora());
+        return incidente;
+    }
+
+    @Transactional
+    public Incidente cambiarEstado(Long codigo, Estado estado, String autor) {
+        Incidente incidente = obtener(codigo);
+        incidente.cambiarEstado(estado, autor, ahora());
+        return incidente;
+    }
+
+    private Instant ahora() {
+        return reloj.instant().truncatedTo(ChronoUnit.MICROS);
     }
 }

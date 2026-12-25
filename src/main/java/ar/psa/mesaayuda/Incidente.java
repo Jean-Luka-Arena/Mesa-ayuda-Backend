@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,9 +33,11 @@ public class Incidente {
     private Instant venceRespuesta;
     private Instant venceResolucion;
     private Instant fechaPrimeraRespuesta;
+    private String empleadoLegajo;
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "incidente_codigo", nullable = false, updatable = false)
+    @OrderBy("fecha ASC, id ASC")
     private List<EventoHistorial> historial = new ArrayList<>();
 
     protected Incidente() {
@@ -56,12 +59,38 @@ public class Incidente {
         return incidente;
     }
 
+    void asignar(String legajo, String autor, Instant ahora) {
+        if (estado == Estado.CERRADO) {
+            throw new OperacionNoPermitida("Un incidente cerrado no cambia");
+        }
+        empleadoLegajo = legajo;
+        historial.add(new EventoHistorial("ASIGNACION", "Responsable: " + legajo, autor, ahora));
+    }
+
+    /** Por ahora solo ABIERTO a EN_CURSO; el resto de las transiciones llega con la HU-06. */
+    void cambiarEstado(Estado nuevo, String autor, Instant ahora) {
+        if (estado != Estado.ABIERTO || nuevo != Estado.EN_CURSO) {
+            throw new OperacionNoPermitida("Transición no permitida");
+        }
+        if (empleadoLegajo == null) {
+            throw new OperacionNoPermitida("Falta asignar un responsable");
+        }
+        String detalle = estado + " -> " + nuevo;
+        estado = nuevo;
+        historial.add(new EventoHistorial("CAMBIO_ESTADO", detalle, autor, ahora));
+    }
+
+    List<EventoHistorial> historial() {
+        return List.copyOf(historial);
+    }
+
     /** El de primera respuesta mientras no se haya respondido; después, el de resolución. */
     Instant proximoVencimiento() {
         return fechaPrimeraRespuesta == null ? venceRespuesta : venceResolucion;
     }
 
     public Long getCodigo() { return codigo; }
+    public String getEmpleadoLegajo() { return empleadoLegajo; }
     public String getTitulo() { return titulo; }
     public String getDescripcion() { return descripcion; }
     public Severidad getSeveridad() { return severidad; }

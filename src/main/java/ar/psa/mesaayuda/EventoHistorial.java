@@ -28,4 +28,9 @@ public class EventoHistorial {
         this.autor = autor;
         this.fecha = fecha;
     }
+
+    public String getTipo() { return tipo; }
+    public String getDetalle() { return detalle; }
+    public String getAutor() { return autor; }
+    public Instant getFecha() { return fecha; }
 }

@@ -23,4 +23,16 @@ public class ManejadorErrores {
     public Map<String, String> pedidoInvalido() {
         return Map.of("error", "Faltan datos obligatorios o hay valores inválidos");
     }
+
+    @ExceptionHandler(IncidenteNoEncontrado.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Map<String, String> noEncontrado(IncidenteNoEncontrado error) {
+        return Map.of("error", error.getMessage());
+    }
+
+    @ExceptionHandler(OperacionNoPermitida.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, String> noPermitida(OperacionNoPermitida error) {
+        return Map.of("error", error.getMessage());
+    }
 }
