@@ -1,0 +1,69 @@
+package ar.psa.mesaayuda;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+public class Incidente {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long codigo;
+    private String titulo;
+    private String descripcion;
+    @Enumerated(EnumType.STRING)
+    private Severidad severidad;
+    @Enumerated(EnumType.STRING)
+    private Estado estado;
+    private Long clienteCodigo;
+    private String productoCodigo;
+    private String versionNumero;
+    private Instant fechaRegistro;
+    private Instant venceRespuesta;
+    private Instant venceResolucion;
+
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "incidente_codigo", nullable = false, updatable = false)
+    private List<EventoHistorial> historial = new ArrayList<>();
+
+    protected Incidente() {
+    }
+
+    public static Incidente registrar(NuevoIncidente datos, Instant ahora, Vencimientos vencimientos, String autor) {
+        Incidente incidente = new Incidente();
+        incidente.titulo = datos.titulo();
+        incidente.descripcion = datos.descripcion();
+        incidente.severidad = datos.severidad();
+        incidente.estado = Estado.ABIERTO;
+        incidente.clienteCodigo = datos.clienteCodigo();
+        incidente.productoCodigo = datos.productoCodigo();
+        incidente.versionNumero = datos.versionNumero();
+        incidente.fechaRegistro = ahora;
+        incidente.venceRespuesta = vencimientos.respuesta();
+        incidente.venceResolucion = vencimientos.resolucion();
+        incidente.historial.add(new EventoHistorial("REGISTRO", null, autor, ahora));
+        return incidente;
+    }
+
+    public Long getCodigo() { return codigo; }
+    public String getTitulo() { return titulo; }
+    public String getDescripcion() { return descripcion; }
+    public Severidad getSeveridad() { return severidad; }
+    public Estado getEstado() { return estado; }
+    public Long getClienteCodigo() { return clienteCodigo; }
+    public String getProductoCodigo() { return productoCodigo; }
+    public String getVersionNumero() { return versionNumero; }
+    public Instant getFechaRegistro() { return fechaRegistro; }
+    public Instant getVenceRespuesta() { return venceRespuesta; }
+    public Instant getVenceResolucion() { return venceResolucion; }
+}
